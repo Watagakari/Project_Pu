@@ -1,0 +1,30 @@
+<?php
+
+return [
+    'required' => 'Wajib diisi.',
+    'string' => 'Isian harus berupa teks.',
+    'email' => 'Alamat email belum lengkap.',
+    'confirmed' => 'Sandi belum sama.',
+    'current_password' => 'Sandi sekarang salah.',
+    'different' => 'Tidak boleh sama dengan sandi sekarang.',
+    'unique' => 'Sudah dipakai.',
+    'exists' => 'Pilihan tidak tersedia.',
+    'in' => 'Pilihan tidak tersedia.',
+    'boolean' => 'Pilihan tidak tersedia.',
+    'integer' => 'Pilihan tidak tersedia.',
+    'array' => 'Pilihan tidak tersedia.',
+    'image' => 'Berkas harus berupa gambar.',
+    'file' => 'Berkas gagal diunggah.',
+    'uploaded' => 'Berkas gagal diunggah. Ukurannya mungkin terlalu besar.',
+    'mimes' => 'Berkas harus berjenis :values.',
+    'min' => ['string' => 'Minimal :min karakter.', 'array' => 'Pilih minimal :min.', 'file' => 'Berkas terlalu kecil.', 'numeric' => 'Minimal :min.'],
+    'max' => ['string' => 'Maksimal :max karakter.', 'array' => 'Maksimal :max berkas.', 'file' => 'Ukuran berkas terlalu besar.', 'numeric' => 'Maksimal :max.'],
+    'password' => [
+        'letters' => 'Sandi harus memuat huruf.',
+        'mixed' => 'Sandi harus memuat huruf besar dan huruf kecil.',
+        'numbers' => 'Sandi harus memuat angka.',
+        'symbols' => 'Sandi harus memuat simbol.',
+        'uncompromised' => 'Sandi ini pernah bocor. Pilih sandi lain.',
+    ],
+    'attributes' => [],
+];

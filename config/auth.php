@@ -41,6 +41,7 @@ return [
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
+            'remember' => 60 * 24 * 7, // "Tetap masuk" berlaku 7 hari
         ],
     ],
 

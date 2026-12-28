@@ -1,9 +1,64 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/public-sans';
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
+/* Warna dan huruf dari halaman "Design system" di Figma. */
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Public Sans Variable', ui-sans-serif, system-ui, sans-serif;
+
+    --color-ocean: #003087;
+    --color-sun: #f2a900;
+    --color-midnight: #00205b;
+    --color-sky: #307fe2;
+    --color-sand: #ffe264;
+    --color-latar: #f3f5f9;
+    --color-garis: #d3dae8;
+    --color-garis-isian: #8d9aba;
+    --color-keterangan: #4f5f85;
+
+    --radius-kecil: 2px;
+}
+
+@layer base {
+    html { scroll-behavior: smooth; }
+    body { @apply bg-white font-sans text-[15px] leading-[1.2] text-midnight antialiased; }
+    button, summary, select, label:has(input) { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--color-sky); outline-offset: 2px; }
+    [hidden] { display: none !important; }
+    dialog { color: inherit; }
+    dialog::backdrop { background: rgb(0 32 91 / 0.6); }
+    summary::-webkit-details-marker { display: none; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+}
+
+@layer components {
+    .panel { @apply rounded-kecil border border-garis bg-white; }
+
+    .kotak-isian {
+        @apply h-[46px] w-full rounded-kecil border border-garis-isian bg-white px-[13px] text-[15px] text-midnight placeholder:text-keterangan;
+        &:focus { @apply border-sky ring-1 ring-sky outline-none; }
+        &[aria-invalid='true'] { @apply border-black ring-1 ring-black; }
+        &:read-only:not(select) { @apply border-garis-isian bg-latar ring-0; }
+    }
+    textarea.kotak-isian { @apply h-auto resize-y py-3 leading-[22px]; }
+
+    .pilihan { @apply flex cursor-pointer items-center gap-2 rounded-kecil border border-garis-isian bg-white px-4 py-[13px] text-[15px] leading-[18px] font-medium; }
+    .pilihan:has(:checked) { @apply border-ocean font-semibold ring-1 ring-ocean; }
+    .pilihan:has(:focus-visible) { outline: 2px solid var(--color-sky); outline-offset: 2px; }
+
+    /* Tinggi baris diatur per tabel lewat style="--baris: 68px". */
+    .tabel { @apply relative w-full border-collapse bg-white text-left; }
+    .tabel th { @apply h-[42px] border-b-2 border-ocean px-0 pr-4 text-sm font-semibold; }
+    .tabel td { @apply border-t border-garis pr-4; height: var(--baris, 64px); }
+    .tabel tbody tr:first-child td { border-top: 0; }
+    .tabel tr > :first-child { @apply pl-6; }
+    .tabel tr > :last-child { @apply pr-6; }
+    .tabel .angka { @apply text-right; }
+}
+
+@media print {
+    aside, [data-tanpa-cetak] { display: none !important; }
+    main { margin: 0 !important; padding: 0 !important; }
+    * { print-color-adjust: exact; }
 }
