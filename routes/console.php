@@ -42,12 +42,12 @@ Artisan::command('helpdesk:kosongkan {--ya : Jalankan tanpa bertanya}', function
         return 1;
     }
     $database = config('database.connections.'.config('database.default').'.database');
-    if (! $this->option('ya') && ! $this->confirm("Semua data di database \"{$database}\" akan dihapus, termasuk laporan dan akun yang Anda buat. Lanjutkan?")) {
+    if (! $this->option('ya') && ! $this->confirm("Semua data di database \"{$database}\" akan dihapus, termasuk laporan, lampiran, dan akun yang Anda buat. Lanjutkan?")) {
         return 1;
     }
 
     $this->call('migrate:fresh', ['--seed' => true]);
-    foreach (['foto'] as $folder) {
+    foreach (['lampiran', 'foto'] as $folder) {
         Storage::disk('local')->deleteDirectory($folder);
     }
     $this->info('Selesai. Sandi semua akun contoh: Helpdesk123');

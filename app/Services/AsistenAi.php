@@ -26,7 +26,7 @@ class AsistenAi
     public function olah(Conversation $percakapan): array
     {
         $pesan = $percakapan->messages()->reorder('id', 'desc')->limit(20)->get()->reverse()
-            ->map(fn ($m) => ['role' => $m->role, 'content' => $m->content])
+            ->map(fn ($m) => ['role' => $m->role, 'content' => $m->content.(isset($m->metadata['lampiran']) ? "\n[Pengguna melampirkan berkas]" : '')])
             ->values()->all();
 
         $isi = Http::baseUrl(rtrim(config('services.ai.base_url'), '/'))

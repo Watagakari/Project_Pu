@@ -30,6 +30,7 @@ Route::middleware(['auth', 'peran'])->group(function () {
     Route::post('/keluar', [MasukController::class, 'keluar'])->name('keluar');
     Route::post('/profil/diri', [ProfilController::class, 'simpanDiri'])->name('profil.diri');
     Route::post('/profil/sandi', [ProfilController::class, 'gantiSandi'])->middleware('throttle:akun')->name('profil.sandi');
+    Route::get('/berkas/lampiran/{lampiran}', [BerkasController::class, 'lampiran'])->name('lampiran');
     Route::get('/berkas/foto/{user}', [BerkasController::class, 'foto'])->name('foto');
 });
 
@@ -48,7 +49,6 @@ Route::middleware(['auth', 'peran:user'])->group(function () {
 Route::middleware(['auth', 'peran:pic'])->prefix('pic')->name('pic.')->group(function () {
     Route::get('/laporan', [Pic\LaporanController::class, 'index'])->name('laporan');
     Route::get('/laporan/{keluhan}', [Pic\LaporanController::class, 'show'])->name('detail');
-    Route::post('/laporan/{keluhan}/diskusi', [Pic\DiskusiPicController::class, 'store'])->name('diskusi.store');
     Route::post('/laporan/{keluhan}/tanggapan', [Pic\TanggapanController::class, 'store'])->name('tanggapan.store');
     Route::put('/tanggapan/{tanggapan}', [Pic\TanggapanController::class, 'update'])->name('tanggapan.update');
     Route::delete('/tanggapan/{tanggapan}', [Pic\TanggapanController::class, 'destroy'])->name('tanggapan.destroy');

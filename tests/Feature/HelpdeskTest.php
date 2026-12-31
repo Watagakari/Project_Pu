@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Aplikasi;
 use App\Models\Conversation;
 use App\Models\Keluhan;
+use App\Models\Lampiran;
 use App\Models\User;
 use App\Notifications\TautanSandi;
 use Database\Seeders\DatabaseSeeder;
@@ -190,7 +191,7 @@ class HelpdeskTest extends TestCase
         $this->pesan($sesi, 'yang e monitoring itu')->assertJsonPath('isi.aplikasi', 'E-Monitoring')->assertJsonPath('tahap', 'kendala');
         $this->pesan($sesi, 'error')->assertJsonPath('tahap', 'kendala');
         $this->postJson('/laporan/buat/kirim', ['percakapan' => $sesi])->assertStatus(422);
-        $this->pesan($sesi, 'Unggah RAB berhenti di 90%. <script>alert(1)</script>')->assertJsonPath('tahap', 'lanjut');
+        $this->pesan($sesi, 'Unggah RAB berhenti di 90%. <script>alert(1)</script>', ['lampiran' => UploadedFile::fake()->image('layar.png')])->assertJsonPath('tahap', 'lanjut');
         $this->pesan($sesi, 'Sudah, sama saja')->assertJsonPath('tahap', 'periksa')->assertJsonPath('isi.permasalahan', 'Unggah RAB berhenti di 90%');
         $this->pesan($sesi, 'INVIJ')->assertJsonPath('isi.aplikasi', 'INVIJ');
         $this->pesan($sesi, 'emon')->assertJsonPath('isi.aplikasi', 'E-Monitoring');
@@ -203,7 +204,8 @@ class HelpdeskTest extends TestCase
         $l = Keluhan::first();
         $this->assertSame('menunggu', $l->status->kunci());
         $this->assertStringContainsString('Dicoba di komputer lain: sudah, sama saja.', $l->keluhan);
-        $this->get("/laporan/{$l->nomor}")->assertOk()->assertDontSee('<script>alert(1)', false);
+        $this->assertSame(1, $l->lampiran()->count());
+        $this->get("/laporan/{$l->nomor}")->assertOk()->assertSee('layar.png')->assertDontSee('<script>alert(1)', false);
         $this->pesan($sesi, 'lagi')->assertStatus(409);
         $this->assertNotSame($sesi, $this->postJson('/laporan/buat/mulai')->json('percakapan'));
     }
@@ -212,8 +214,9 @@ class HelpdeskTest extends TestCase
     {
         $this->actingAs($this->user);
         $sesi = $this->postJson('/laporan/buat/mulai')->json('percakapan');
-        $this->pesan($sesi, 'INVIJ');
+        $this->pesan($sesi, 'INVIJ', ['lampiran' => UploadedFile::fake()->image('a.png')]);
         $this->assertSame($sesi, $this->postJson('/laporan/buat/mulai')->json('percakapan'));
+        $path = Lampiran::first()->path;
 
         $this->actingAs(User::factory()->create());
         $this->pesan($sesi, 'halo')->assertNotFound();
@@ -221,6 +224,18 @@ class HelpdeskTest extends TestCase
         $this->travel(25)->hours();
         $this->artisan('helpdesk:bersihkan-chat')->assertSuccessful();
         $this->assertSame(0, Conversation::count());
+        $this->assertSame(0, Lampiran::count());
+        Storage::disk('local')->assertMissing($path);
+    }
+
+    public function test_lampiran_diperiksa_jenis_dan_ukurannya(): void
+    {
+        $this->actingAs($this->user);
+        $sesi = $this->postJson('/laporan/buat/mulai')->json('percakapan');
+        file_put_contents($jahat = tempnam(sys_get_temp_dir(), 'uji'), '<?php echo 1;');
+        $this->pesan($sesi, 'x', ['lampiran' => new UploadedFile($jahat, 'jahat.png', 'image/png', null, true)])->assertStatus(422);
+        $this->pesan($sesi, 'x', ['lampiran' => UploadedFile::fake()->create('besar.pdf', 6000, 'application/pdf')])->assertStatus(422);
+        $this->assertSame(0, Lampiran::count());
     }
 
     public function test_ai_mengisi_laporan_tetapi_hasilnya_tetap_diperiksa(): void
@@ -252,14 +267,19 @@ class HelpdeskTest extends TestCase
         $this->postJson($url, ['isi' => 'x', 'status' => 'open'])->assertJsonValidationErrors('status');
         $this->postJson($url, ['isi' => 'Sedang diperiksa.', 'status' => 'diproses'])->assertOk();
         $this->travel(1)->hours();
-        $this->actingAs($this->eksternal)->post($url, ['isi' => 'Sudah diperbaiki.', 'status' => 'selesai'], ['Accept' => 'application/json'])->assertOk();
+        $this->actingAs($this->eksternal)->post($url, ['isi' => 'Sudah diperbaiki.', 'status' => 'selesai', 'lampiran' => [UploadedFile::fake()->image('bukti.jpg')]], ['Accept' => 'application/json'])->assertOk();
 
         $l->refresh();
         $this->assertSame('selesai', $l->status->kunci());
         $this->assertNotNull($l->tanggal_selesai);
         $this->assertTrue($l->is_processed);
         $this->assertSame('Sudah diperbaiki.', $l->tanggapan);
-        $this->actingAs($this->user)->get("/laporan/{$l->nomor}")->assertSee('Bagus Prasetyo, PIC internal')->assertSee('Andi Firmansyah, PIC eksternal');
+        $this->actingAs($this->user)->get("/laporan/{$l->nomor}")->assertSee('Bagus Prasetyo, PIC internal')->assertSee('Andi Firmansyah, PIC eksternal')->assertSee('bukti.jpg');
+
+        // Lampiran mengikuti hak akses laporannya.
+        $b = Lampiran::first();
+        $this->get("/berkas/lampiran/{$b->id_lampiran}")->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->actingAs($this->picLain)->get("/berkas/lampiran/{$b->id_lampiran}")->assertNotFound();
     }
 
     public function test_tanggapan_hanya_diubah_penulisnya_dan_status_ikut_menyesuaikan(): void
@@ -427,7 +447,7 @@ class HelpdeskTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertSame([0, 0], [Keluhan::count(), Conversation::count()]);
+        $this->assertSame([0, 0, 0], [Keluhan::count(), Conversation::count(), Lampiran::count()]);
         $this->assertSame(24, Aplikasi::count());
         $this->assertSame(0, Aplikasi::whereNull('id_pic_internal')->orWhereNull('id_pic_eksternal')->count());
 

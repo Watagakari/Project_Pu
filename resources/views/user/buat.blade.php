@@ -9,7 +9,9 @@
             </header>
             <div data-pesan class="flex-1 space-y-5 overflow-y-auto px-6 py-7" role="log" aria-live="polite"></div>
             <form data-tulis class="shrink-0 border-t border-garis px-6 pt-[19px] pb-[21px]">
+                <p data-lampiran hidden class="mb-3 flex items-center gap-2 text-sm font-semibold"><x-ikon nama="image" /><span></span><button type="button" aria-label="Hapus lampiran"><x-ikon nama="x" class="size-4" /></button></p>
                 <div class="flex items-center gap-3">
+                    <label class="grid size-7 place-items-center has-focus-visible:outline-2 has-focus-visible:outline-sky" title="JPG, PNG, atau PDF, maksimal 5 MB"><span class="sr-only">Lampirkan berkas</span><x-ikon nama="paperclip" class="size-[22px]" /><input type="file" accept=".jpg,.jpeg,.png,.pdf" class="sr-only"></label>
                     <input type="text" name="pesan" maxlength="2000" autocomplete="off" aria-label="Tulis pesan" placeholder="Tulis pesan" class="kotak-isian !h-12 min-w-0 flex-1 !px-4 !text-base">
                     <x-tombol type="submit" tinggi="h-12" class="w-12 !px-0" aria-label="Kirim pesan" disabled><x-ikon nama="send-horizontal" class="size-[22px]" /></x-tombol>
                 </div>
@@ -32,7 +34,7 @@
 
         <template data-t="menunggu"><div class="flex gap-3.5" data-mengetik><span class="grid size-9 shrink-0 place-items-center rounded-kecil bg-midnight font-semibold text-white">AI</span><p class="flex h-12 items-center gap-1.5 rounded-[1px] bg-latar px-[18px]"><span class="sr-only">Asisten sedang menulis</span><i class="size-1.5 animate-pulse rounded-full bg-keterangan"></i><i class="size-1.5 animate-pulse rounded-full bg-keterangan [animation-delay:.2s]"></i><i class="size-1.5 animate-pulse rounded-full bg-keterangan [animation-delay:.4s]"></i></p></div></template>
         <template data-t="ai"><div class="flex gap-3.5"><span class="grid size-9 shrink-0 place-items-center rounded-kecil bg-midnight font-semibold text-white">AI</span><div class="min-w-0 flex-1" data-badan><p data-teks class="w-fit max-w-[526px] rounded-[1px] bg-latar px-[18px] py-[11px] text-base leading-[25px]"></p></div></div></template>
-        <template data-t="user"><div class="ml-auto w-fit max-w-[472px] rounded-[1px] bg-ocean p-3 text-white"><p data-teks class="px-1.5 text-base leading-6 break-words"></p></div></template>
+        <template data-t="user"><div class="ml-auto w-fit max-w-[472px] rounded-[1px] bg-ocean p-3 text-white"><p data-berkas hidden class="flex h-11 items-center gap-2.5 rounded-kecil bg-white px-3 font-semibold text-midnight"><x-ikon nama="image" /><span class="truncate"></span></p><p data-teks class="px-1.5 text-base leading-6 break-words"></p></div></template>
         <template data-t="pilihan"><div data-sekali class="mt-3 flex max-w-[500px] flex-wrap gap-2"></div></template>
         <template data-t="tombol"><button type="button" class="h-11 rounded-kecil border border-ocean bg-white px-4 font-semibold text-ocean hover:bg-latar"></button></template>
         <template data-t="daftar"><div data-sekali class="mt-3 max-w-[561px] rounded-kecil border border-garis-isian">

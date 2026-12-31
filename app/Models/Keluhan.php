@@ -18,9 +18,7 @@ class Keluhan extends Model
 
     protected $primaryKey = 'id_keluhan';
 
-    protected $fillable = ['id_user', 'nama_pelapor', 'id_aplikasi', 'kategori', 'permasalahan', 'keluhan', 'tanggal_keluhan'];
-
-    protected $hidden = ['guest_token_hash'];
+    protected $fillable = ['id_user', 'nama_pelapor', 'id_aplikasi', 'permasalahan', 'keluhan', 'tanggal_keluhan'];
 
     protected $attributes = ['status' => 'open'];
 
@@ -45,10 +43,6 @@ class Keluhan extends Model
 
     public function resolveRouteBinding($value, $field = null): ?Model
     {
-        if (request()->is('api/*') && is_numeric($value)) {
-            return $this->find((int) $value);
-        }
-
         return preg_match('/^HD-(\d{1,9})$/i', $value, $m) ? $this->find((int) $m[1]) : null;
     }
 
@@ -68,9 +62,9 @@ class Keluhan extends Model
         return $this->hasMany(Tanggapan::class, 'id_keluhan')->orderBy('created_at')->orderBy('id_tanggapan');
     }
 
-    public function diskusiPic(): HasMany
+    public function lampiran(): HasMany
     {
-        return $this->hasMany(DiskusiPic::class, 'id_keluhan')->orderBy('created_at')->orderBy('id');
+        return $this->hasMany(Lampiran::class, 'id_keluhan')->whereNull('id_tanggapan');
     }
 
     /** Laporan yang boleh dilihat PIC: hanya dari aplikasi yang ditanganinya. */

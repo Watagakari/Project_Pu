@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Pic;
 
 use App\Enums\StatusLaporan;
 use App\Http\Controllers\Controller;
-use App\Jobs\KirimInfoStatusTiket;
 use App\Models\Keluhan;
+use App\Models\Lampiran;
 use App\Models\Tanggapan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -20,22 +20,14 @@ class TanggapanController extends Controller
         $this->authorize('tanggapi', $keluhan);
         $data = $this->periksa($request);
 
-        $tanggapan = DB::transaction(function () use ($request, $keluhan, $data): Tanggapan {
+        DB::transaction(function () use ($request, $keluhan, $data) {
             $terkunci = Keluhan::lockForUpdate()->findOrFail($keluhan->id_keluhan);
             $tanggapan = $terkunci->daftarTanggapan()->create(['id_user' => $request->user()->id_user, ...$data]);
+            foreach ($request->file('lampiran', []) as $berkas) {
+                Lampiran::simpan($berkas, $request->user(), ['id_keluhan' => $keluhan->id_keluhan, 'id_tanggapan' => $tanggapan->id_tanggapan]);
+            }
             $terkunci->selaraskan();
-
-            return $tanggapan;
         });
-        KirimInfoStatusTiket::dispatch($tanggapan->id_tanggapan)->afterCommit();
-
-        if ($request->expectsJson()) {
-            return response()->json(['message' => 'Tanggapan terkirim.', 'response' => [
-                'id' => $tanggapan->id_tanggapan,
-                'status' => $tanggapan->status->kunci(),
-                'body' => $tanggapan->isi,
-            ]], 201);
-        }
 
         return $this->selesai($request, 'Tanggapan terkirim.', route('pic.detail', $keluhan));
     }
@@ -45,26 +37,13 @@ class TanggapanController extends Controller
         $this->authorize('ubah', $tanggapan);
         $data = $this->periksa($request);
 
-        $statusBerubah = false;
-        DB::transaction(function () use ($tanggapan, $data, &$statusBerubah) {
-            $statusBerubah = $tanggapan->status !== $data['status'];
+        DB::transaction(function () use ($tanggapan, $data) {
             $tanggapan->fill($data);
             if ($tanggapan->isDirty()) {
                 $tanggapan->fill(['diubah_pada' => now()])->save();
                 Keluhan::lockForUpdate()->findOrFail($tanggapan->id_keluhan)->selaraskan();
             }
         });
-        if ($statusBerubah) {
-            KirimInfoStatusTiket::dispatch($tanggapan->id_tanggapan)->afterCommit();
-        }
-
-        if ($request->expectsJson()) {
-            return response()->json(['message' => 'Perubahan disimpan.', 'response' => [
-                'id' => $tanggapan->id_tanggapan,
-                'status' => $tanggapan->status->kunci(),
-                'body' => $tanggapan->isi,
-            ]]);
-        }
 
         return $this->selesai($request, 'Perubahan disimpan.', route('pic.detail', $tanggapan->keluhan));
     }
@@ -75,13 +54,10 @@ class TanggapanController extends Controller
         $keluhan = $tanggapan->keluhan;
 
         DB::transaction(function () use ($tanggapan, $keluhan) {
+            $tanggapan->lampiran->each->buang();
             $tanggapan->delete();
             $keluhan->selaraskan();
         });
-
-        if ($request->expectsJson()) {
-            return response()->json(['message' => 'Tanggapan dihapus.']);
-        }
 
         return $this->selesai($request, 'Tanggapan dihapus.', route('pic.detail', $keluhan));
     }
@@ -91,8 +67,12 @@ class TanggapanController extends Controller
         $data = $request->validate([
             'isi' => ['required', 'string', 'max:1000'],
             'status' => ['required', Rule::in(StatusLaporan::semuaKunci())],
+            'lampiran' => ['array', 'max:5'],
+            'lampiran.*' => Lampiran::ATURAN,
         ], [
             'isi.required' => $request->input('status') === 'ditolak' ? 'Alasan wajib diisi jika laporan ditolak.' : 'Tanggapan wajib diisi.',
+            'lampiran.*.max' => 'Berkas lebih dari 5 MB.',
+            'lampiran.*.mimes' => 'Berkas harus JPG, PNG, atau PDF.',
         ]);
 
         return ['isi' => $data['isi'], 'status' => StatusLaporan::dariKunci($data['status'])];

@@ -2,8 +2,6 @@
 
 namespace App\Providers;
 
-use App\Contracts\WhatsAppProvider;
-use App\Services\N8nWhatsAppProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -15,7 +13,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->bind(WhatsAppProvider::class, N8nWhatsAppProvider::class);
+        //
     }
 
     public function boot(): void
@@ -29,17 +27,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Batas chat menjaga beban server sekaligus biaya AI.
         RateLimiter::for('chat', fn (Request $r) => [
-            Limit::perMinute(20)->by('menit:'.$this->identitasChat($r)),
-            Limit::perDay(300)->by('hari:'.$this->identitasChat($r)),
+            Limit::perMinute(20)->by('menit:'.$r->user()?->id_user),
+            Limit::perDay(300)->by('hari:'.$r->user()?->id_user),
         ]);
         RateLimiter::for('akun', fn (Request $r) => Limit::perMinute(10)->by($r->ip()));
-        RateLimiter::for('api', fn (Request $r) => Limit::perMinute(120)->by($r->ip()));
-    }
-
-    private function identitasChat(Request $request): string
-    {
-        return $request->user('sanctum')?->id_user
-            ? 'user:'.$request->user('sanctum')->id_user
-            : 'guest:'.hash('sha256', (string) $request->header('X-Guest-Token').$request->ip());
     }
 }

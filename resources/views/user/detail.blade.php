@@ -12,6 +12,7 @@
                     <div class="min-w-0 flex-1">
                         <x-kepala-tanggapan :t="$t" :sebelum="$sebelum" />
                         <p class="mt-3 leading-[22px] break-words whitespace-pre-line">{{ $t->isi }}</p>
+                        <x-lampiran :daftar="$t->lampiran" class="mt-3" />
                     </div>
                 </article>
                 @php $sebelum = $t->status->kunci(); @endphp

@@ -49,7 +49,7 @@ class AkunController extends Controller
         $data = $this->periksa($request);
 
         $user = DB::transaction(function () use ($data) {
-            $user = new User(['nama' => $data['nama'], 'email' => $data['email'], 'no_wa' => $data['no_wa'] ?? null, 'password' => Str::password(40)]);
+            $user = new User(['nama' => $data['nama'], 'email' => $data['email'], 'password' => Str::password(40)]);
             $this->terapkanPeran($user, $data);
 
             return $user;
@@ -66,7 +66,7 @@ class AkunController extends Controller
         $data = $this->periksa($request, $user);
 
         DB::transaction(function () use ($user, $data) {
-            $user->fill(['nama' => $data['nama'], 'email' => $data['email'], 'no_wa' => $data['no_wa'] ?? $user->no_wa]);
+            $user->fill(['nama' => $data['nama'], 'email' => $data['email']]);
             $user->role === User::PELAPOR ? $user->save() : $this->terapkanPeran($user, $data);
         });
 
@@ -114,7 +114,6 @@ class AkunController extends Controller
         return $request->validate([
             'nama' => ['required', 'string', 'min:3', 'max:60'],
             'email' => ['required', 'string', 'email', 'max:100', Rule::unique('user', 'email')->ignore($user)],
-            'no_wa' => ['nullable', 'string', 'max:20', Rule::unique('user', 'no_wa')->ignore($user)],
             'peran' => [Rule::requiredIf($kelola), Rule::in(['pic', 'admin'])],
             'tipe_pic' => ['nullable', 'required_if:peran,pic', Rule::in(['internal', 'eksternal'])],
             'aplikasi' => ['array'],

@@ -13,14 +13,17 @@ export function mulaiChat(akar) {
     const form = $('[data-tulis]');
     const tulis = form.elements.pesan;
     const tombolKirim = form.querySelector('[type=submit]');
+    const berkasInput = form.querySelector('[type=file]');
+    const lampiran = $('[data-lampiran]');
     const salah = form.querySelector('[data-salah]');
 
     let percakapan = null;
+    let berkas = null;
     let sibuk = false;
 
     const buat = (nama) => $(`template[data-t=${nama}]`).content.cloneNode(true).firstElementChild;
     const gulir = () => (kotak.scrollTop = kotak.scrollHeight);
-    const aturKirim = () => (tombolKirim.disabled = sibuk || !percakapan || !tulis.value.trim());
+    const aturKirim = () => (tombolKirim.disabled = sibuk || !percakapan || (!tulis.value.trim() && !berkas));
     const pesanSalah = (teks = '') => {
         salah.hidden = !teks;
         $('span', salah).textContent = teks;
@@ -36,11 +39,17 @@ export function mulaiChat(akar) {
         $('[data-hitungan]').textContent = `${kunci.filter((k) => isi[k]).length} dari 3 sudah terisi`;
     }
 
-    function gelembungUser(teks) {
+    function gelembungUser(teks, namaBerkas) {
         const el = buat('user');
         const p = $('[data-teks]', el);
         p.textContent = teks;
         p.hidden = !teks;
+        if (namaBerkas) {
+            const b = $('[data-berkas]', el);
+            b.hidden = false;
+            $('span', b).textContent = namaBerkas;
+            p.classList.add('mt-3');
+        }
         return el;
     }
 
@@ -57,10 +66,10 @@ export function mulaiChat(akar) {
 
     function tampilkan(data) {
         percakapan = data.percakapan;
-        kotak.replaceChildren(...data.pesan.map((m, i) => (m.role === 'user' ? gelembungUser(m.teks) : gelembungAi(m, i === data.pesan.length - 1))));
+        kotak.replaceChildren(...data.pesan.map((m, i) => (m.role === 'user' ? gelembungUser(m.teks, m.lampiran?.nama) : gelembungAi(m, i === data.pesan.length - 1))));
         aturIsi(data.isi);
         tulis.placeholder = data.tahap === 'periksa' ? 'Tulis jika ada yang perlu diubah' : 'Tulis pesan';
-        tulis.disabled = data.tahap === 'terkirim';
+        tulis.disabled = berkasInput.disabled = data.tahap === 'terkirim';
         gulir();
         if (data.pesan.length === 1) kotak.scrollTop = 0;
     }
@@ -146,22 +155,41 @@ export function mulaiChat(akar) {
         return !!hasil.ok;
     }
 
-    const kirimPesan = (teks) => minta(akar.dataset.pesanUrl, { pesan: teks }, gelembungUser(teks));
+    const kirimPesan = (teks, f = null) => minta(akar.dataset.pesanUrl, { pesan: teks, lampiran: f }, gelembungUser(teks, f?.name));
+
+    function aturBerkas(f) {
+        berkas = f;
+        lampiran.hidden = !f;
+        $('span', lampiran).textContent = f?.name ?? '';
+        berkasInput.value = '';
+        aturKirim();
+    }
 
     async function mulai(baru = false) {
         kotak.replaceChildren();
         tulis.value = '';
+        aturBerkas(null);
         await minta(akar.dataset.mulai, { baru: baru ? 1 : 0 });
     }
 
     tulis.addEventListener('input', aturKirim);
+    berkasInput.addEventListener('change', () => {
+        const [f] = berkasInput.files;
+        if (!f) return;
+        const pesan = !/\.(jpe?g|png|pdf)$/i.test(f.name) ? 'Lampiran harus JPG, PNG, atau PDF.' : f.size > 5 * 1024 ** 2 ? 'Lampiran lebih dari 5 MB.' : '';
+        pesanSalah(pesan);
+        aturBerkas(pesan ? null : f);
+    });
+    $('button', lampiran).addEventListener('click', () => aturBerkas(null));
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (tombolKirim.disabled) return;
-        const teks = tulis.value.trim();
+        const [teks, f] = [tulis.value.trim(), berkas];
         tulis.value = '';
-        if (!(await kirimPesan(teks))) {
+        aturBerkas(null);
+        if (!(await kirimPesan(teks, f))) {
             tulis.value = teks;
+            aturBerkas(f);
         }
         tulis.focus();
     });

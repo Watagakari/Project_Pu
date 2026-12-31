@@ -18,4 +18,5 @@
         <h3 class="text-sm text-keterangan">Uraian</h3>
         <p class="mt-1.5 leading-[22px] break-words whitespace-pre-line">{{ $l->keluhan }}</p>
     </div>
+    @if ($l->lampiran->isNotEmpty())<h3 class="mt-5 text-sm text-keterangan">Lampiran</h3><x-lampiran :daftar="$l->lampiran" class="mt-2" />@endif
 </section>
