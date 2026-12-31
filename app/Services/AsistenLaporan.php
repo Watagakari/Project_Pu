@@ -2,10 +2,10 @@
 
 namespace App\Services;
 
+use App\Jobs\KirimNotifikasiTiket;
 use App\Models\Aplikasi;
 use App\Models\Conversation;
 use App\Models\Keluhan;
-use App\Models\Lampiran;
 use App\Models\Message;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -48,12 +48,12 @@ class AsistenLaporan
         return $percakapan;
     }
 
-    public function terima(Conversation $percakapan, string $teks, ?Lampiran $lampiran = null): void
+    public function terima(Conversation $percakapan, string $teks): void
     {
         $percakapan->messages()->create([
             'role' => 'user',
             'content' => $teks,
-            'metadata' => $lampiran ? ['lampiran' => ['id' => $lampiran->id_lampiran, 'nama' => $lampiran->nama]] : null,
+            'metadata' => null,
         ]);
 
         if ($this->ai->aktif()) {
@@ -67,13 +67,14 @@ class AsistenLaporan
             }
         }
 
-        $this->tanpaAi($percakapan, $teks, $lampiran !== null);
+        $this->tanpaAi($percakapan, $teks);
     }
 
     /** Hanya dipanggil saat pengguna menekan "Kirim laporan". */
     public function kirim(Conversation $percakapan, User $user): Keluhan
     {
-        return DB::transaction(function () use ($percakapan, $user) {
+        $baru = false;
+        $keluhan = DB::transaction(function () use ($percakapan, $user, &$baru) {
             // Dikunci supaya klik ganda tidak membuat dua laporan.
             $c = Conversation::lockForUpdate()->findOrFail($percakapan->id);
             if ($c->id_keluhan) {
@@ -93,7 +94,7 @@ class AsistenLaporan
                 'keluhan' => $c->isian('uraian'),
                 'tanggal_keluhan' => now(),
             ]);
-            $c->lampiran()->update(['id_keluhan' => $keluhan->id_keluhan]);
+            $baru = true;
             $c->forceFill(['id_keluhan' => $keluhan->id_keluhan, 'title' => $keluhan->permasalahan])->save();
             $c->isi(['tahap' => 'terkirim']);
 
@@ -109,12 +110,17 @@ class AsistenLaporan
 
             return $keluhan;
         });
+
+        if ($baru) {
+            KirimNotifikasiTiket::dispatch($keluhan->id_keluhan)->afterCommit();
+        }
+
+        return $keluhan;
     }
 
-    /** Menghapus percakapan yang tidak jadi dikirim beserta berkasnya. */
+    /** Menghapus percakapan yang tidak jadi dikirim. */
     public static function buang(Conversation $percakapan): void
     {
-        $percakapan->lampiran()->whereNull('id_keluhan')->get()->each->buang();
         $percakapan->delete();
     }
 
@@ -140,7 +146,7 @@ class AsistenLaporan
         $this->tulis($c, $h['balasan'], ['pilihan' => $h['pilihan'], 'semua' => ! $c->isian('id_aplikasi')]);
     }
 
-    private function tanpaAi(Conversation $c, string $teks, bool $adaBerkas): void
+    private function tanpaAi(Conversation $c, string $teks): void
     {
         $jumlahKata = count(preg_split('/\s+/', trim($teks), -1, PREG_SPLIT_NO_EMPTY));
 
@@ -161,12 +167,12 @@ class AsistenLaporan
 
             case 'kendala':
                 if ($jumlahKata < 3) {
-                    $this->tulis($c, ($adaBerkas ? 'Lampirannya sudah masuk. ' : '').'Mohon ceritakan sedikit lebih lengkap, misalnya apa yang Anda lakukan dan pesan apa yang muncul.');
+                    $this->tulis($c, 'Mohon ceritakan sedikit lebih lengkap, misalnya apa yang Anda lakukan dan pesan apa yang muncul.');
 
                     return;
                 }
                 $c->isi(['permasalahan' => $this->judul($teks), 'uraian' => $teks, 'tahap' => 'lanjut']);
-                $this->tulis($c, 'Terima kasih'.($adaBerkas ? ', lampirannya sudah masuk' : '').'. Apakah Anda sudah mencoba di komputer lain?', [
+                $this->tulis($c, 'Terima kasih. Apakah Anda sudah mencoba di komputer lain?', [
                     'pilihan' => ['Sudah, sama saja', 'Belum', 'Lewati'],
                 ]);
 

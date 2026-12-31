@@ -5,6 +5,32 @@
     <div class="grid gap-6 lg:grid-cols-[420px_1fr]">
         <x-rincian-laporan :l="$l" />
         <div class="space-y-6">
+            <section id="diskusi-pic" class="panel p-6 pt-[18px]">
+                <h2 class="text-lg leading-[21px] font-semibold">Diskusi internal PIC</h2>
+                <p class="mt-1 text-sm text-keterangan">Pesan ini hanya terlihat oleh PIC internal dan eksternal yang menangani aplikasi ini.</p>
+                <div class="mt-4 space-y-4" role="log" aria-live="polite">
+                    @forelse ($l->diskusiPic as $pesan)
+                        <article class="rounded-kecil bg-latar px-4 py-3">
+                            <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                                <h3 class="font-semibold">{{ $pesan->pengirim->nama }}</h3>
+                                <time class="text-xs text-keterangan" datetime="{{ $pesan->created_at->toISOString() }}">{{ $pesan->created_at->translatedFormat('j M Y, H.i') }}</time>
+                            </div>
+                            <p class="mt-2 leading-[22px] break-words whitespace-pre-line">{{ $pesan->isi }}</p>
+                        </article>
+                    @empty
+                        <p class="text-sm text-keterangan">Belum ada pesan. Gunakan diskusi ini untuk berkoordinasi tentang tiket.</p>
+                    @endforelse
+                </div>
+                <form method="POST" action="{{ route('pic.diskusi.store', $l) }}" class="mt-5 border-t border-garis pt-5" data-ajax novalidate>
+                    @csrf
+                    <div data-isian>
+                        <label for="pesan-diskusi" class="mb-2 block text-sm font-semibold">Tulis pesan</label>
+                        <textarea id="pesan-diskusi" name="isi" rows="3" maxlength="2000" required class="kotak-isian" placeholder="Pesan untuk PIC lain"></textarea>
+                        <x-pesan-salah />
+                    </div>
+                    <x-tombol type="submit" tinggi="h-[46px]" class="mt-4">Kirim pesan</x-tombol>
+                </form>
+            </section>
             @if ($l->daftarTanggapan->isNotEmpty())
                 <section class="panel p-6 pt-[18px]">
                     <h2 class="text-lg leading-[21px] font-semibold">Tanggapan</h2>
@@ -16,7 +42,6 @@
                                 <div class="min-w-0 flex-1">
                                     <x-kepala-tanggapan :t="$t" :sebelum="$sebelum" :anda="$milik" />
                                     <p class="mt-3 leading-[22px] break-words whitespace-pre-line">{{ $t->isi }}</p>
-                                    <x-lampiran :daftar="$t->lampiran" class="mt-3" />
                                     @if ($milik)<button type="button" data-ubah-tanggapan class="mt-2.5 flex items-center gap-1.5 font-semibold text-ocean hover:underline"><x-ikon nama="pencil" class="size-[17px]" />Ubah tanggapan</button>@endif
                                 </div>
                             </div>
@@ -37,7 +62,7 @@
                     @endforeach
                 </section>
             @endif
-            <form method="POST" action="{{ route('pic.tanggapan.store', $l) }}" enctype="multipart/form-data" class="panel flex flex-col lg:min-h-[560px]" data-tulis-tanggapan data-ajax novalidate>
+            <form method="POST" action="{{ route('pic.tanggapan.store', $l) }}" class="panel flex flex-col lg:min-h-[560px]" data-tulis-tanggapan data-ajax novalidate>
                 @csrf
                 <div class="flex flex-1 flex-col px-6 pt-[18px] pb-6">
                     <h2 class="text-lg leading-[21px] font-semibold">Tulis tanggapan</h2>
@@ -48,11 +73,6 @@
                         <x-pesan-salah />
                     </div>
                     <x-pilih-status class="mt-7" :terpilih="$l->status->kunci() === 'menunggu' ? 'diproses' : $l->status->kunci()" />
-                    <div data-isian data-berkas class="order-2 mt-[26px]">
-                        <label class="inline-flex items-center gap-2.5 font-semibold text-ocean hover:underline has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-sky"><x-ikon nama="paperclip" class="size-[18px]" />Tambah berkas<input type="file" name="lampiran[]" multiple accept=".jpg,.jpeg,.png,.pdf" class="sr-only"></label>
-                        <span data-nama-berkas class="ml-2 text-sm break-words text-keterangan">JPG, PNG, atau PDF, maksimal 5 MB</span>
-                        <x-pesan-salah />
-                    </div>
                 </div>
                 <div class="border-t border-garis px-6 py-[21px]"><x-tombol type="submit" tinggi="h-[46px]">Kirim tanggapan</x-tombol></div>
             </form>

@@ -12,16 +12,17 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 
 /**
  * role, tipe_pic, dan aktif sengaja tidak fillable supaya tidak bisa diubah lewat formulir biasa.
  */
-#[Fillable(['nama', 'email', 'password'])]
+#[Fillable(['nama', 'email', 'no_wa', 'password'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable;
 
     public const PELAPOR = 1;
 

@@ -4,7 +4,6 @@ namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
 use App\Models\Conversation;
-use App\Models\Lampiran;
 use App\Services\AsistenAi;
 use App\Services\AsistenLaporan;
 use App\Services\PengenalAplikasi;
@@ -33,18 +32,12 @@ class ChatController extends Controller
     {
         $data = $request->validate([
             'percakapan' => ['required', 'string'],
-            'pesan' => ['required_without:lampiran', 'nullable', 'string', 'max:2000'],
-            'lampiran' => ['nullable', ...Lampiran::ATURAN],
-        ], ['lampiran.max' => 'Lampiran lebih dari 5 MB.', 'lampiran.mimes' => 'Lampiran harus JPG, PNG, atau PDF.', 'pesan.max' => 'Pesan maksimal 2.000 karakter.']);
+            'pesan' => ['required', 'string', 'max:2000'],
+        ], ['pesan.max' => 'Pesan maksimal 2.000 karakter.']);
 
         $c = $this->milik($request, $data['percakapan']);
         abort_if($c->id_keluhan !== null, 409, 'Laporan ini sudah terkirim. Tekan Mulai ulang untuk membuat laporan lain.');
-        abort_if($request->hasFile('lampiran') && $c->lampiran()->count() >= 5, 422, 'Maksimal 5 lampiran untuk satu laporan.');
-
-        $lampiran = $request->hasFile('lampiran')
-            ? Lampiran::simpan($request->file('lampiran'), $request->user(), ['conversation_id' => $c->id])
-            : null;
-        $this->asisten->terima($c, trim((string) ($data['pesan'] ?? '')), $lampiran);
+        $this->asisten->terima($c, trim($data['pesan']));
 
         return $this->keadaan($c);
     }

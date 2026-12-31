@@ -37,9 +37,13 @@ return [
 
     'n8n' => [
         'webhook_url' => env('N8N_WEBHOOK_URL'),
+        'chat_webhook_url' => env('N8N_CHAT_WEBHOOK_URL'),
+        'ticket_created_webhook_url' => env('N8N_TICKET_CREATED_WEBHOOK_URL'),
         'api_key' => env('N8N_API_KEY'),
+        'service_token' => env('N8N_SERVICE_TOKEN'),
         'webhook_secret' => env('N8N_WEBHOOK_SECRET'),
         'timeout' => env('N8N_TIMEOUT', 60),
+        'chat_timeout' => env('N8N_CHAT_TIMEOUT', 30),
     ],
 
     /*

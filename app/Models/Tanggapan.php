@@ -5,7 +5,6 @@ namespace App\Models;
 use App\Enums\StatusLaporan;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Tanggapan extends Model
 {
@@ -13,7 +12,7 @@ class Tanggapan extends Model
 
     protected $primaryKey = 'id_tanggapan';
 
-    protected $fillable = ['id_user', 'isi', 'status', 'diubah_pada'];
+    protected $fillable = ['id_user', 'isi', 'status', 'diubah_pada', 'wa_message_id'];
 
     protected $casts = ['status' => StatusLaporan::class, 'diubah_pada' => 'datetime'];
 
@@ -25,10 +24,5 @@ class Tanggapan extends Model
     public function pic(): BelongsTo
     {
         return $this->belongsTo(User::class, 'id_user');
-    }
-
-    public function lampiran(): HasMany
-    {
-        return $this->hasMany(Lampiran::class, 'id_tanggapan');
     }
 }

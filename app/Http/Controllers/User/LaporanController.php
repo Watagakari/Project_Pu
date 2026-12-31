@@ -28,6 +28,6 @@ class LaporanController extends Controller
     {
         $this->authorize('view', $keluhan);
 
-        return view('user.detail', ['l' => $keluhan->load(['aplikasi.picInternal', 'aplikasi.picEksternal', 'daftarTanggapan.pic', 'daftarTanggapan.lampiran', 'lampiran'])]);
+        return view('user.detail', ['l' => $keluhan->load(['aplikasi.picInternal', 'aplikasi.picEksternal', 'daftarTanggapan.pic'])]);
     }
 }
